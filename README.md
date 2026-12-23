@@ -2,6 +2,8 @@
 
 ### AI-Powered RAG Platform for Enterprise Document Intelligence
 
+🚀 Live Demo: https://ai-powered-enterprise-content.onrender.com
+
 A production-ready, fully dockerized AI system that ingests enterprise documents of any format, builds a searchable vector knowledge base with intelligent metadata classification, and delivers grounded answers with source citations. Runs entirely locally except LLM inference (Groq API).
 
 ---
