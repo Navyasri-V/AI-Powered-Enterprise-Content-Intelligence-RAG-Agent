@@ -1,42 +1,18 @@
 from typing import Dict, Any, List
-from sentence_transformers import CrossEncoder
-from core.config import settings
-from core.logger import setup_enterprise_logger
-
-logger = setup_enterprise_logger(__name__)
+import re
 
 
 class CrossEncoderReranker:
-    """
-    Uses a real CrossEncoder model to precisely score query-chunk pairs
-    and isolate the most relevant chunks for the LLM.
-    """
+    """Small lexical reranker for low-memory demo deployments."""
     def __init__(self, model_name: str = None):
-        self.model_name = model_name or settings.RERANKER_MODEL_NAME
-        logger.info(f"Loading reranker model: {self.model_name}")
-        self.model = CrossEncoder(self.model_name)
+        self.model_name = "lightweight-token-overlap"
 
     def rerank(self, query: str, retrieved_chunks: List[Dict[str, Any]], top_k: int = None) -> List[Dict[str, Any]]:
-        """
-        Scores each chunk against the query using the CrossEncoder
-        and returns only the top_k most relevant.
-        """
-        top_k = top_k or settings.TOP_K_RERANK
-
+        top_k = top_k or 5
+        query_terms = set(re.findall(r"[a-z0-9]+", query.lower()))
         if not retrieved_chunks:
             return []
-
-        try:
-            pairs = [[query, chunk.get("text", "")] for chunk in retrieved_chunks]
-
-            scores = self.model.predict(pairs)
-
-            for i, chunk in enumerate(retrieved_chunks):
-                chunk["reranker_score"] = float(scores[i])
-
-            best_chunks = sorted(retrieved_chunks, key=lambda x: x["reranker_score"], reverse=True)
-            return best_chunks[:top_k]
-
-        except Exception as e:
-            logger.error(f"Reranker failed: {e}. Falling back to vector ordering.")
-            return retrieved_chunks[:top_k]
+        for chunk in retrieved_chunks:
+            terms = set(re.findall(r"[a-z0-9]+", chunk.get("text", "").lower()))
+            chunk["reranker_score"] = len(query_terms & terms) / max(len(query_terms), 1)
+        return sorted(retrieved_chunks, key=lambda item: item["reranker_score"], reverse=True)[:top_k]

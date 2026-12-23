@@ -11,7 +11,7 @@ from datetime import datetime
 project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
-from sentence_transformers import SentenceTransformer
+from services.embedding.lightweight import LightweightEmbedder
 from services.search.database import HybridSearchClient
 from services.search.retriever import QueryRetriever
 from services.rag.reranker import CrossEncoderReranker
@@ -363,7 +363,7 @@ st.markdown("""
 def load_backend():
     """Initialize all pipeline components once."""
     db = HybridSearchClient()
-    embed_model = SentenceTransformer(settings.EMBEDDING_MODEL_NAME)
+    embed_model = LightweightEmbedder(settings.EMBEDDING_DIMENSIONS)
     retriever = QueryRetriever(db, model=embed_model)
     reranker = CrossEncoderReranker()
     analytics = RepositoryIntelligenceEngine(db)

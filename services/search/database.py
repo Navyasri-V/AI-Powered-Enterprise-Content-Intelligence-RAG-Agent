@@ -4,6 +4,7 @@ Handles index creation, bulk upload, hybrid search, and metadata queries.
 Falls back to in-memory mode if OpenSearch is unavailable.
 """
 import time
+import os
 import uuid
 import numpy as np
 from typing import Dict, Any, List, Optional
@@ -32,7 +33,11 @@ class HybridSearchClient:
         self._connect_opensearch()
 
     def _connect_opensearch(self):
-        """Attempt connection to OpenSearch with retry."""
+        """Use volatile in-memory mode when OpenSearch is disabled."""
+        if os.getenv("USE_OPENSEARCH", "false").lower() not in ("1", "true", "yes"):
+            logger.info("OpenSearch disabled; using volatile in-memory index")
+            self.mode = "memory"
+            return
         try:
             from opensearchpy import OpenSearch
             host = settings.OPENSEARCH_HOST

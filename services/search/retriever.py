@@ -1,6 +1,6 @@
 import re
 from typing import Dict, Any, List, Optional
-from sentence_transformers import SentenceTransformer
+from services.embedding.lightweight import LightweightEmbedder
 from services.search.database import HybridSearchClient
 from core.config import settings
 from core.logger import setup_enterprise_logger
@@ -14,13 +14,13 @@ class QueryRetriever:
     Parses user queries, extracts metadata filters, vectorizes the semantic intent
     using the SAME embedding model as ingestion, and calls HybridSearchClient.
     """
-    def __init__(self, db_client: HybridSearchClient, model: SentenceTransformer = None):
+    def __init__(self, db_client: HybridSearchClient, model=None):
         self.db_client = db_client
         if model is not None:
             self.model = model
         else:
-            logger.info(f"Loading query embedding model: {settings.EMBEDDING_MODEL_NAME}")
-            self.model = SentenceTransformer(settings.EMBEDDING_MODEL_NAME)
+            logger.info("Using lightweight feature-hashing query encoder")
+            self.model = LightweightEmbedder(settings.EMBEDDING_DIMENSIONS)
 
     def _parse_query_intent(self, raw_query: str) -> Dict[str, Any]:
         """
@@ -87,7 +87,7 @@ class QueryRetriever:
         return {"cleaned_query": cleaned_query.strip(), "metadata_filters": filters}
 
     def _embed_query(self, cleaned_query: str) -> List[float]:
-        """Embeds query using the same SentenceTransformer model as ingestion."""
+        """Embeds query using the same lightweight feature-hashing encoder as ingestion."""
         return self.model.encode(cleaned_query, normalize_embeddings=True).tolist()
 
     def retrieve_context(self, raw_query: str, top_k: int = None) -> List[Dict[str, Any]]:

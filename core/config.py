@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     # --- Embedding Engine & Search ---
     EMBEDDING_MODEL_NAME: str = "BAAI/bge-large-en-v1.5"
-    EMBEDDING_DIMENSIONS: int = 1024
+    EMBEDDING_DIMENSIONS: int = 512
     EMBEDDING_BATCH_SIZE: int = 32
 
     # --- RAG Models ---
